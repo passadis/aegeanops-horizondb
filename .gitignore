@@ -1,0 +1,20 @@
+# never commit
+.azure/
+.env*
+.venv/
+
+__pycache__/
+.pytest_cache/
+
+# spike audio output (synthetic, regenerable)
+spikes/06-speech/out/
+
+# local caches of synthesized benchmark audio (regenerable)
+bench/.cache/
+
+# working files of the build, kept locally and not published (ADR 0011)
+CLAUDE.md
+BRIEF.md
+docs/PLAN-*.md
+spikes/
+.claude/

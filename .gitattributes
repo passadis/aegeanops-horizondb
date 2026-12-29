@@ -1,0 +1,6 @@
+# Shell scripts must keep LF on every platform: bash fails on CRLF ($'\r': command not found), and Windows clones
+# with core.autocrlf=true would otherwise convert them.
+* text=auto
+*.sh text eol=lf
+*.png binary
+*.gz binary

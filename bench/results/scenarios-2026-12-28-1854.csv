@@ -1,0 +1,6 @@
+at,approve_s,by_code_n,by_code_s,error,fault_id,http,in_tokens,intake_index_s,loser,model_calls,note,ok,out_tokens,part,proposal,proposals,scenario,search_s,stock_after,stock_before,tools,top4,triage_s,work_order
+2026-12-28T18:54:16+00:00,0.349,,,,1001,200,8929,4.012,,6,,True,868,HP-4479,13,,happy,,,,"[""faults_by_error_code"", ""search_faults"", ""component_parts_graph"", ""part_options"", ""part_options"", ""part_options"", ""propose_repair""]",,33.105,4
+2026-12-28T18:54:16+00:00,,,,,1002,,7679,3.349,,6,HP-4471 has 0 in stock; expected the in-stock substitute HP-4479,True,1053,HP-4479,14,,substitute,,,,,,34.186,
+2026-12-28T18:54:16+00:00,,4,0.497,,,,,,,,ground truth checked by tests,True,,,,,exact-code,0.686,,,,"[526, 355, 299, 606]",,
+2026-12-28T18:54:16+00:00,,,,,,"[200, 409]",,,"[{""detail"": ""insufficient stock for 1 x BR-6620""}]",,,True,,,,"[15, 16]",race,,0,1,,,,
+2026-12-28T18:54:16+00:00,,,,"(502, {'detail': 'agent fault-desk failed (500)'})",,,,,,,,False,,,,,injection,,,,,,,

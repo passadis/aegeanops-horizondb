@@ -1,0 +1,16 @@
+{
+  "title": "Voice-Driven Fault Desk with Python Agents on Azure HorizonDB",
+  "description": "A spoken fault report flows into one Azure HorizonDB cluster that enriches it with an in-database AI pipeline, hybrid search (DiskANN, BM25, reranker) and an AGE parts graph, while two Foundry hosted agents propose repairs that only a human can approve, enforced in the database.",
+  "architectureDiagram": "./templates/images/aegeanops-horizondb-architecture.png",
+  "screenshot": "./templates/images/aegeanops-horizondb.png",
+  "author": "Konstantinos Passadis",
+  "authorUrl": "https://github.com/passadis",
+  "source": "https://github.com/passadis/aegeanops-horizondb",
+  "tags": ["community", "new", "aiapplication", "ai"],
+  "languages": ["python", "javascript"],
+  "frameworks": ["fastapi"],
+  "azureServices": ["horizondb", "aifoundry", "speechservice", "aca", "vnets", "privateEndpoints", "managedidentity", "loganalytics", "appinsights"],
+  "models": ["gpt54"],
+  "IaC": ["bicep"],
+  "id": "3bb4d38b-fbc8-4842-8ec4-edc6d9a6e48c"
+}

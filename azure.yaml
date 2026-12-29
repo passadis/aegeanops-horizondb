@@ -1,0 +1,54 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Azure/azure-dev/main/schemas/v1.0/azure.yaml.json
+# AegeanOps: a voice-driven fault desk on Azure HorizonDB. Two Bicep layers in one resource group
+# (Learn: azure/developer/azure-developer-cli/layered-provisioning, beta):
+#   core  VNet, private DNS, Foundry account + project + gpt-5.4, Container Apps (API + web UI), ACR, monitoring
+#   db    HorizonDB cluster + pool, Entra-only auth, AI Model Management, parameter group, private endpoints
+# The hooks call the same scripts that run without azd (scripts/*.sh). Hooks need a POSIX shell: Linux, macOS,
+# WSL, Git Bash on Windows, or the dev container.
+name: aegeanops
+metadata:
+  template: aegeanops-horizondb@1.0.0
+infra:
+  layers:
+    - name: core
+      path: infra/core
+      provider: bicep
+      hooks:
+        preprovision:              # region + provider checks, Entra app registration, the db layer's inputs
+          shell: sh
+          run: ../hooks/core-preprovision.sh
+          interactive: false
+    - name: db
+      path: infra/db
+      provider: bicep
+      dependsOn: [core]
+      hooks:                       # its inputs are set by the core preprovision hook (azd reads them before db hooks)
+        postprovision:             # parameter group restart, migrations, seed, snapshot import, identity mapping
+          shell: sh
+          run: ../hooks/db-postprovision.sh
+          interactive: false
+services:
+  api:                             # FastAPI: the API and the web UI (static files) in one container
+    project: app/api
+    language: py
+    host: containerapp
+    docker:
+      path: Dockerfile
+    hooks:
+      predeploy:                   # ingress to port 8000 before the image lands (path is relative to app/api)
+        shell: sh
+        run: ../../infra/hooks/api-predeploy.sh
+        interactive: false
+hooks:
+  postdeploy:                      # UI sign-in redirect, the two hosted agents, their database role mapping
+    shell: sh
+    run: scripts/agents-up.sh
+    interactive: false
+  predown:                         # private endpoints, cluster, then agents, project, Foundry account and its purge
+    shell: sh
+    run: infra/hooks/predown.sh
+    interactive: false
+  postdown:                        # the Entra app registration lives outside the resource group
+    shell: sh
+    run: infra/hooks/postdown.sh
+    interactive: false

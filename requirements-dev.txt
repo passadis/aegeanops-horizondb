@@ -1,0 +1,7 @@
+# Local tooling for the deploy hooks, the scripts and the tests (Python 3.12+). The API and the agents pin their own
+# runtime requirements; this file adds what the hooks and tests need on the deploying machine.
+-r app/api/requirements.txt
+-r agents/requirements.txt
+requests==2.34.2
+httpx==0.29.0
+pytest==9.2.0

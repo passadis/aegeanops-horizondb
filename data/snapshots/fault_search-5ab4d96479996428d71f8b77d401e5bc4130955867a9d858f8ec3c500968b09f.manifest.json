@@ -1,0 +1,47 @@
+{
+  "file": "fault_search-5ab4d96479996428d71f8b77d401e5bc4130955867a9d858f8ec3c500968b09f.csv.gz",
+  "sha256": "b81150e332271579ae2ca6afee073174ae509d020887b254772dec504802eda5",
+  "rows": 1000,
+  "seed_digest": "5ab4d96479996428d71f8b77d401e5bc4130955867a9d858f8ec3c500968b09f",
+  "exported_at": "2026-12-28T16:51:08+00:00",
+  "models": {
+    "extract": "default-chat (gpt-5.4)",
+    "embed": "default-embedding (text-embedding-3-small, 1536)"
+  },
+  "extensions": {
+    "vector": "0.8.7",
+    "pg_durable": "0.2.9",
+    "azure_ai": "2.5.7",
+    "pg_diskann": "0.7.7"
+  },
+  "pipeline": [
+    "fault_pipeline",
+    "table",
+    "2",
+    "on_change",
+    "False",
+    "2026-12-28 15:16:54.985968+00"
+  ],
+  "pipeline_runs": [
+    [
+      "1",
+      "completed",
+      "1000",
+      "2026-12-28 15:17:06.152006+00:00",
+      "2026-12-28 15:30:17.787803+00:00"
+    ],
+    [
+      "2",
+      "completed",
+      "0",
+      "2026-12-28 16:51:00.210926+00:00",
+      "2026-12-28 16:51:01.741262+00:00"
+    ]
+  ],
+  "watermark": {
+    "pipeline": "fault_pipeline",
+    "last_value": "2026-12-28 15:16:50.663047+00",
+    "total_processed": "1000",
+    "source_max_updated_at": "2026-12-28 15:16:50.663047+00:00"
+  }
+}

@@ -1,0 +1,6 @@
+azure-ai-agentserver-invocations==1.4.0
+azure-ai-projects==2.12.1
+openai==3.76.1
+azure-identity==1.27.1
+psycopg[binary]==3.3.11
+pydantic==2.14.4

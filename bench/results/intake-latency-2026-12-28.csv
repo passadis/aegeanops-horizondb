@@ -1,0 +1,6 @@
+n,fault_id,latency_s,pg_version,azure_ai,sku,date
+1,1001,2.719,17.12 (Azure HorizonDB (c93b5fc5a38)(release)),2.5.7,"1 node x 2 vCores, Sweden Central",2026-12-28
+2,1002,2.913,17.12 (Azure HorizonDB (c93b5fc5a38)(release)),2.5.7,"1 node x 2 vCores, Sweden Central",2026-12-28
+3,1003,2.294,17.12 (Azure HorizonDB (c93b5fc5a38)(release)),2.5.7,"1 node x 2 vCores, Sweden Central",2026-12-28
+4,1004,2.602,17.12 (Azure HorizonDB (c93b5fc5a38)(release)),2.5.7,"1 node x 2 vCores, Sweden Central",2026-12-28
+5,1005,2.297,17.12 (Azure HorizonDB (c93b5fc5a38)(release)),2.5.7,"1 node x 2 vCores, Sweden Central",2026-12-28

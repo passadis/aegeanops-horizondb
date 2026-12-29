@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AegeanOps fault desk</title>
+  <link rel="stylesheet" href="/static/app.css?v=0.7.1">
+  <link rel="icon" href="data:,">
+  <script type="module" src="/static/app.js?v=0.7.1"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">≋</span>
+      <div>
+        <div class="title">AegeanOps fault desk</div>
+        <div class="sub">Fictional ferry operator · synthetic data · real Azure</div>
+      </div>
+    </div>
+    <nav id="tabs" class="tabs" hidden>
+      <button data-tab="report" class="on">1 · Report</button>
+      <button data-tab="triage">2 · Triage</button>
+      <button data-tab="approvals">3 · Approve</button>
+      <button data-tab="search">Search</button>
+      <button data-tab="how">How it works</button>
+    </nav>
+    <div id="who" class="who"></div>
+  </header>
+
+  <section id="strip" class="strip" hidden></section>
+
+  <main>
+    <section id="signin" class="panel center" hidden>
+      <h1>Sign in to the fault desk</h1>
+      <p>Every action is taken as you, with your Microsoft Entra account. Agents can propose a repair; only a signed-in
+        human can approve one, and the database checks that.</p>
+      <button id="signin-btn" class="primary">Sign in with Microsoft</button>
+      <p id="signin-err" class="err"></p>
+    </section>
+
+    <section id="view-report" class="view" hidden></section>
+    <section id="view-triage" class="view" hidden></section>
+    <section id="view-approvals" class="view" hidden></section>
+    <section id="view-search" class="view" hidden></section>
+    <section id="view-how" class="view" hidden></section>
+  </main>
+
+  <div id="modal" class="modal" hidden>
+    <div class="modal-box">
+      <button id="modal-close" class="ghost close" aria-label="Close">✕</button>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+  <div id="toast" class="toast" hidden></div>
+</body>
+</html>

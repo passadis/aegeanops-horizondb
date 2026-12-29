@@ -1,0 +1,21 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "envName": {
+      "value": "${AZURE_ENV_NAME}"
+    },
+    "deployerObjectId": {
+      "value": "${AZURE_PRINCIPAL_ID}"
+    },
+    "apiClientId": {
+      "value": "${AEGEANOPS_API_CLIENT_ID=}"
+    },
+    "pgHost": {
+      "value": "${AEGEANOPS_PGHOST=}"
+    },
+    "apiImage": {
+      "value": "${SERVICE_API_IMAGE_NAME=mcr.microsoft.com/k8se/quickstart:latest}"
+    }
+  }
+}

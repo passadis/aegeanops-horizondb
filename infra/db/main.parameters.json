@@ -1,0 +1,30 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "location": {
+      "value": "${AZURE_LOCATION}"
+    },
+    "clusterName": {
+      "value": "${AEGEANOPS_CLUSTER_NAME}"
+    },
+    "entraAdminObjectId": {
+      "value": "${AZURE_PRINCIPAL_ID}"
+    },
+    "entraAdminPrincipalName": {
+      "value": "${AEGEANOPS_ADMIN_UPN}"
+    },
+    "clientIpAddress": {
+      "value": "${AEGEANOPS_CLIENT_IP}"
+    },
+    "clusterExists": {
+      "value": "${AEGEANOPS_CLUSTER_EXISTS=false}"
+    },
+    "peSubnetId": {
+      "value": "${AEGEANOPS_PE_SUBNET_ID}"
+    },
+    "zoneId": {
+      "value": "${AEGEANOPS_HDB_ZONE_ID}"
+    }
+  }
+}
