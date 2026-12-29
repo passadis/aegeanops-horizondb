@@ -41,6 +41,7 @@ az login                                     # the hooks use the Azure CLI
 azd auth login
 azd env new aegeanops                        # the environment name becomes part of every resource name (max 16)
 azd env set AZURE_LOCATION swedencentral
+azd env set AZURE_RESOURCE_GROUP rg-aegeanops-swc   # optional; without it azd names the group rg-<env name>
 azd up
 ```
 
@@ -49,8 +50,11 @@ azd up
 - **An Azure subscription where you can:**
   - create resources and **role assignments** (Owner, or Contributor plus Role Based Access Control Administrator);
   - create an **Entra app registration** (the API's sign-in; no secret).
-- **The `Microsoft.HorizonDb` resource provider, registered once** (free):
-  `az provider register --namespace Microsoft.HorizonDb --wait`.
+- **The `Microsoft.HorizonDb` resource provider, registered once** (free; took 75 s in our test):
+  `az provider register --namespace Microsoft.HorizonDb --wait`. Foundry's network injection also needs
+  `Microsoft.App` and `Microsoft.ContainerService`, which are usually registered already. If you forget, the first hook stops `azd up` with
+  the commands for whatever is missing, before anything billable is created. azd has already created the empty resource group by then; it costs
+  nothing.
 - **Quota in Sweden Central** for a gpt-5.4 GlobalStandard deployment of 50K tokens per minute.
 - **Tools** (Codespaces and the dev container have all of them):
   - the [Azure Developer CLI](https://aka.ms/azd-install) with `infra.layers` support (beta; tested with 1.40);
@@ -78,11 +82,13 @@ listed there, and the template is tested there.
 4. **postdeploy:** deploys the two hosted agents from source, maps their agent identities to their database roles, and
    points the UI's sign-in at the API URL.
 
-**How long it takes:** about 50 min, measured in two runs on 2026-12-29 (one uninterrupted run hasn't been timed yet).
-- **Core layer:** about 18 min. The Container Apps environment took 16 min and the Foundry account 8 min, partly in
-  parallel.
-- **The rest:** 31 min 37 s. That's the db layer and its hook (migrations, seed, snapshot import), the API deploy, and
-  the agents.
+**How long it takes:** 1 h 19 min for one uninterrupted `azd up`, measured on 2026-12-29 in a subscription that
+had never hosted this template. From azd's log:
+- **core layer:** about 40 min. The Foundry account took 35 min 51 s (8 min in an earlier subscription, so it varies),
+  then the project 4 min. The Container Apps environment took 17 min, in parallel.
+- **db layer and its hook:** about 35 min. That's the cluster, the private endpoints, the migrations, the seed and the
+  snapshot import.
+- **deploy:** 3 min 54 s as azd reports it: the API image, then the postdeploy hook (agents, identity mapping).
 
 ## ✨ What makes this template special
 
@@ -231,8 +237,8 @@ azd down --purge
 Before azd deletes the resource group, the `predown` hook removes what would block it, in the order Azure accepts:
 1. the private endpoints, then the cluster (the endpoints block the cluster delete);
 2. the hosted agents, the Foundry project, then the account;
-3. the account's purge. The account is network-injected and holds its subnet until it is purged. Expect this step to
-   take about half an hour; it took 26 min in our tests.
+3. the account's purge. The account is network-injected and holds its subnet until it is purged. It took 26–27 min in our
+   tests; the whole `azd down --purge` took 57.5 min.
 
 Afterwards, the `postdown` hook removes the Entra app registration.
 

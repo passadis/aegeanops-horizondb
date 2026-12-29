@@ -234,7 +234,7 @@ All timings are from BLOG_NOTES, milestone 4. Core and db ran in parallel.
 - The cluster's host names change on every recreate. The agents need a new version with the new `PGHOST` (`agents/deploy.py deploy all`), as ADR 0004 says.
 - Recreating Foundry is slow: in spike 4 the account purge alone took 26 min 9 s, and the full teardown about 34 min.
 
-**azd.** [`azure.yaml`](../azure.yaml) describes the same two layers (azd layered provisioning, beta). Its hooks (`infra/hooks/*.sh`, `scripts/agents-up.sh`) call the same scripts, and every name derives from the azd environment name through [`scripts/azenv.py`](../scripts/azenv.py) ([ADR 0011](adr/0011-azd-template.md)). A what-if of both layers against m4 showed no resource created or deleted. Phase B (2026-12-29) deployed it from a clean clone into a new resource group, and the scenarios passed (6/6 plus voice). It found four bugs, now fixed: the API port, the hook Python, the sign-in redirect, and the teardown order (the Foundry account must be purged before the VNet can go). One uninterrupted `azd up` → `azd down --purge` with the fixes is still to run.
+**azd.** [`azure.yaml`](../azure.yaml) describes the same two layers (azd layered provisioning, beta). Its hooks (`infra/hooks/*.sh`, `scripts/agents-up.sh`) call the same scripts, and every name derives from the azd environment name through [`scripts/azenv.py`](../scripts/azenv.py) ([ADR 0011](adr/0011-azd-template.md)). A what-if of both layers against m4 showed no resource created or deleted. Phase B (2026-12-29) deployed it from a clean clone into a new resource group, and the scenarios passed (6/6 plus voice). It found four bugs, now fixed: the API port, the hook Python, the sign-in redirect, and the teardown order (the Foundry account must be purged before the VNet can go). With the fixes, an uninterrupted `azd init -t` → `azd up` → scenarios → `azd down --purge` passed in a second subscription (1 h 19 min up, 57.5 min down, nothing left).
 
 ## 7. Measured numbers
 
@@ -294,7 +294,6 @@ All from 2026-12-28, 1 node x 2 vCores, Sweden Central, PostgreSQL 17.12, `azure
 - Greek voice: MAI-Voice has no Greek voice; Greek voice-in alone would be possible (ADR 0010).
 - Network hardening: HorizonDB public endpoint off, Foundry inbound off, API ingress.
 - Failover scenario.
-- One uninterrupted `azd up` → `azd down --purge` with the phase B fixes (milestone 7).
 
 **Not decided.**
 

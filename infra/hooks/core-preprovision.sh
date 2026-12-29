@@ -9,10 +9,16 @@ if [ "$LOCATION" != swedencentral ]; then
   echo "AegeanOps is tested in Sweden Central only (HorizonDB, MAI speech, hosted agents and the managed models are all"
   echo "listed there). Run: azd env set AZURE_LOCATION swedencentral"; exit 1
 fi
-STATEP=$(az provider show --subscription "$SUB" -n Microsoft.HorizonDb --query registrationState -o tsv 2>/dev/null || echo NotFound)
-if [ "$STATEP" != Registered ]; then
-  echo "Resource provider Microsoft.HorizonDb is $STATEP in this subscription. Register it once (free), then re-run:"
-  echo "  az provider register --namespace Microsoft.HorizonDb --subscription \"$SUB\" --wait"; exit 1
+# Microsoft.App and Microsoft.ContainerService: required by the Foundry agent network injection (Learn: Set up private
+# networking for Foundry Agent Service, troubleshooting). Usually registered already; HorizonDB usually isn't.
+MISSING=""
+for NS in Microsoft.HorizonDb Microsoft.App Microsoft.ContainerService; do
+  ST=$(az provider show --subscription "$SUB" -n "$NS" --query registrationState -o tsv 2>/dev/null || echo NotFound)
+  [ "$ST" = Registered ] || MISSING="$MISSING $NS"
+done
+if [ -n "$MISSING" ]; then
+  echo "Resource providers not registered in this subscription:$MISSING. Register them once (free), then re-run:"
+  for NS in $MISSING; do echo "  az provider register --namespace $NS --subscription \"$SUB\" --wait"; done; exit 1
 fi
 if [ -z "${AZURE_RESOURCE_GROUP:-}" ]; then azd_set AZURE_RESOURCE_GROUP "$RG"; fi
 az group create --subscription "$SUB" -n "$RG" -l "$LOCATION" \

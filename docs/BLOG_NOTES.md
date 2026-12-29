@@ -1013,3 +1013,35 @@ least 30 min, mostly the purge.
   9k input and 0.8k output tokens on gpt-5.4 (≈ EUR 0.22); plus Container Apps, ACR Basic and Log Analytics for about
   2 h.
 - m4 actual for 2026-12-28 and 2026-12-29 so far: EUR 8.70.
+
+## 2026-12-29/30: template acceptance test in a second subscription (ADR 0011)
+
+**What was run:**
+- Subscription "Visual Studio Enterprise Subscription", same tenant, Visual Studio (MSDN) offer, never used for this
+  project.
+- `azd init -t passadis/aegeanops-horizondb` into an empty folder, straight from the public repo; then the README
+  steps; azd 1.40.0, env `vse`.
+- No manual step between `azd up` and `azd down --purge`.
+
+| Step | Result |
+|---|---|
+| `azd init` from the public repo | template pulled; shell scripts arrived LF and executable on Windows with `core.autocrlf=true` (`.gitattributes`) |
+| `azd up` with `Microsoft.HorizonDb` not registered | stopped after 20 s by the core preprovision hook, which printed the `az provider register` command. Nothing billable was created and no app registration was made. **azd had already created the empty resource group** (tag `azd-env-name` only) |
+| `AZURE_RESOURCE_GROUP=rg-aegeanops-vse-swc` set before `azd up` | the group got that name (resolves the phase B UNVERIFIED) |
+| `az provider register --namespace Microsoft.HorizonDb --wait` | `Registered` in 75 s; Sweden Central and `2026-10-01-preview` listed |
+| `azd up`, uninterrupted (20:30:56–21:49:39 UTC) | `SUCCESS: Your application was provisioned and deployed to Azure in 1 hour 18 minutes 38 seconds.` Provisioning 1 h 14 min 43 s; deploying 3 min 54 s |
+| core layer | Container Apps environment 17 min 13 s; **Foundry account 35 min 51 s** (8 min 8 s in AzureDev; state `Creating` throughout, `legionservicelink` already on the subnet, no failed operation in the activity log); project 4 min 0 s; gpt-5.4 deployment 2.8 s |
+| db layer | `pe-hdb-rw` 29 min 23 s (it waits for the cluster), `pe-hdb-ro` 41.7 s; the reserved-word warning again, again harmless |
+| API | port 8000 on the first deploy (predeploy hook); one revision, `Running`, 100%; `/healthz` 200; `/readyz` `{"db":{"role":"id-aegeanops-api","ok":1}}`; UI sign-in redirect set to the API URL |
+| database | 1,000 reports; sink 1000/1000/1000; as `pipeline_owner`: run 1 `completed` **1 row** (snapshot priming), runs 2–8 0 rows; `fault-pipeline-catchup` active; no RLS policies left; `agent-fault-desk` → `agent_read`, `agent-parts` → `agent_propose`, `id-aegeanops-api` → `api_writer` |
+| scenarios | **6/6 passed** (triage 26.8–31.3 s); voice `happy` passed. 7 live rows |
+| `azd down --purge --force` (21:55:07–22:52:36 UTC) | exit 0 in **3,449 s (57.5 min)**. azd reported `SUCCESS: Your application was removed from Azure in 26 minutes 43 seconds.`; the predown hook ran before that (private endpoints, cluster, agents, project, account, purge) |
+| afterwards | no resource group, no soft-deleted Foundry account, no deleted Log Analytics workspace, no `aegeanops` resource, no app registration `aegeanops-api-vse` |
+
+**Notes:**
+- A false alarm while checking: `ai.pipelines` and `ai.pipeline_runs` are empty when queried as the Entra admin. They
+  show rows only to the owning role, so query them after `SET ROLE pipeline_owner`.
+- Learn's agent networking troubleshooting names `Microsoft.App` and `Microsoft.ContainerService` as required for
+  network injection. Both were already registered here. The preflight now checks them too.
+- The Foundry account's creation time varied by a factor of 4.4 between two subscriptions in the same region on the
+  same day. Learn gives no expected duration.

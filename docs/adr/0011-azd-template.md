@@ -1,7 +1,7 @@
 # ADR 0011: Package the repo as an Awesome AZD template
 
-- **Status:** Proposed (2026-12-29). The project owner asked for the evaluation and approved phase A: packaging with no
-  Azure cost.
+- **Status:** Accepted (2026-12-30). The project owner approved phase A (packaging) and phase B (`azd up` from a
+  clean clone); the acceptance test passed in a second subscription.
 - **Changes the brief:** yes, in scope. Milestone 7 ("a clean `azd up` in a new resource group following only the
   README, then teardown") becomes the template's acceptance test, and the repo becomes a public azd template.
 
@@ -62,22 +62,19 @@ layer hooks pointed at paths that Learn says are resolved relative to the layer 
    - **Python:** the hooks use `$PY`, else the repo's `.venv`, else `python` on PATH (the dev container). They stop
      with a message if `psycopg` isn't installed. Before this, they used whichever `python` was on PATH.
    - **Resource group:** with `--no-prompt`, azd picks `rg-<env>` before any hook runs (phase B got `rg-tpl`, not
-     `rg-aegeanops-tpl-swc`). Setting `AZURE_RESOURCE_GROUP` before `azd up` should choose the name: UNVERIFIED, not
-     yet run.
+     `rg-aegeanops-tpl-swc`). Setting `AZURE_RESOURCE_GROUP` before `azd up` chooses the name: verified in the
+     second subscription. azd creates that group, tagged `azd-env-name`, before the first hook runs.
 8. **Packaging files:** a dev container (Python 3.12, azd, az with Bicep, Docker-in-Docker), a CI workflow (unit tests,
    Bicep build, shell syntax; no Azure), `requirements-dev.txt`, a README, an MIT LICENSE, and images in
    `images/`. The draft gallery entry is in [docs/awesome-azd/](../awesome-azd/).
 
 ## Consequences
 
-- **Phase B (2026-12-29) proved deploy and use, not yet one uninterrupted run.**
-  - Proven: `azd up` from a clean clone (after the db-input fix) and 6/6 scenarios plus voice.
-  - Found and fixed: the API port, the hook Python, the sign-in redirect and the teardown order. The port fix was
-    re-tested on tpl. The teardown fix was not yet tested through `azd down`; tpl was finished by hand in the same
-    order. See BLOG_NOTES 2026-12-29.
-  - Before submitting to the gallery: one uninterrupted `azd up` → `azd down --purge` with these fixes.
-- **The git history still holds the unpublished files.** The initial commit includes them, so the public repo must
-  start from a new history (or the files must be removed from history) before it's pushed.
+- **Proven (2026-12-29/30).** In a second subscription, `azd init -t passadis/aegeanops-horizondb` → `azd up` →
+  scenarios → `azd down --purge` passed with no manual step. Up took 1 h 19 min, down 57.5 min, and nothing was left.
+  Phase B in AzureDev found the bugs fixed before this run. See BLOG_NOTES.
+- **Two repos.** The working repo keeps its history, which includes the unpublished files, and stays private. The public
+  repo `passadis/aegeanops-horizondb` started from one fresh commit (2026-12-29).
 - **A tag for the gallery.** Awesome AZD has no HorizonDB service tag, so the gallery PR adds one to `tags.ts`.
 - **Prerequisites for template users.** They must be able to create role assignments and an Entra app registration,
   must register `Microsoft.HorizonDb`, and need gpt-5.4 quota in Sweden Central. The README lists all of these.
