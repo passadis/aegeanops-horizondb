@@ -8,7 +8,7 @@ source "$(dirname "$0")/_common.sh"
 POOL=$CLUSTER-pool
 T0=$(date +%s); step() { echo "== $(date -u +%T) t+$(( $(date +%s) - T0 ))s $*"; }
 SUBID=$(az account show --subscription "$SUB" --query id -o tsv)
-VNET=/subscriptions/$SUBID/resourceGroups/$RG/providers/Microsoft.Network/virtualNetworks/vnet-aegeanops-$ENV_NAME
+VNET=/subscriptions/$SUBID/resourceGroups/$RG/providers/Microsoft.Network/virtualNetworks/vnet-$STEM-$ENV_NAME
 PE_SUBNET=$VNET/subnets/snet-pe
 ZONE=/subscriptions/$SUBID/resourceGroups/$RG/providers/Microsoft.Network/privateDnsZones/privatelink.horizondb.azure.com
 UPN=$(me upn)

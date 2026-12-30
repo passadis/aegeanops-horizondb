@@ -215,7 +215,7 @@ The subtle case is the important one. The filter didn't stop it, and the model s
 
 ## 6. Deployment
 
-Two layers in one resource group, `rg-aegeanops-<env>-swc` by default (Sweden Central). The development environment is `m4`. The layers exist because the Foundry account is slow to create and to purge, and the cluster can't be stopped.
+Two layers in one resource group, `rg-aegeanops-<env>-swc` by default without azd (Sweden Central). Under azd, resource names carry a random 3-character suffix chosen once per environment (`hdb-aegean<xyz>-<env>`). The development environment is `m4`. The layers exist because the Foundry account is slow to create and to purge, and the cluster can't be stopped.
 
 | Layer | Contents | Lifetime | Command | Measured |
 |---|---|---|---|---|

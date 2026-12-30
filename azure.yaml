@@ -10,6 +10,14 @@
 name: aegeanops
 metadata:
   template: aegeanops-horizondb@1.0.0
+# Provision before package (Learn: azd-schema, workflows). The default order builds the API image first, and the
+# docker build output then overprints azd's resource group and location prompts in the terminal.
+workflows:
+  up:
+    steps:
+      - azd: provision
+      - azd: package --all
+      - azd: deploy --all
 infra:
   layers:
     - name: core

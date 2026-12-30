@@ -1072,3 +1072,97 @@ created.
 **Not run from PowerShell:** a full `azd up` / `azd down`, and the db layer's `postprovision` and `postdeploy`
 end to end, because they need a deployed environment. They use the same launcher and the same scripts that passed
 under Git Bash.
+
+## 2026-12-30/31: first runs from Codespaces and from a second Windows PC (ADR 0011)
+
+**Codespaces** (dev container, azd from the `azd:latest` feature; version not recorded, TODO). During `azd up` the
+resource group prompt, then before the db layer deployed:
+
+```
+(!) Warning: Resource "hdb-aegeanops-aegopcx/microsoftEntra" (Microsoft.HorizonDb/clusters/authentications) contains the reserved word "MICROSOFT"
+    Azure does not allow reserved words in resource names. The deployment will fail.
+? Proceed with deployment anyway? [Y/n]
+```
+
+`microsoftEntra` is the child name the HorizonDB API requires for Entra authentication (the same Bicep deployed on m4,
+tpl and vse). Answered Yes. Correction, the same day: azd 1.40.0 showed the same warning in phase B (2026-12-29, item
+4), and that `--no-prompt` run didn't fail, so it is a false warning, not a new one.
+
+**Second PC, PowerShell 7, `azd init -t passadis/aegeanops-horizondb`, `azd up`:**
+
+```
+ERROR: deployment failed: step "provision-core" failed: layer provision-core pre-hooks: 'preprovision' hook failed with exit code: '1', Path: ''. : exit code: 1, stdout: Resource providers not registered in this subscription: Microsoft.HorizonDb Microsoft.App Microsoft.ContainerService. Register them once (free), then re-run:
+  az provider register --namespace Microsoft.HorizonDb --subscription "<id>" --wait
+```
+
+The user checked that all three were registered. The hook hid `az`'s errors (`2>/dev/null || echo NotFound`), so any
+`az` failure read as "not registered". Reproduced here with an empty `AZURE_CONFIG_DIR` (az signed out): the same three
+names. The likely cause on that PC: `azd auth login` without `az login`; they are separate sign-ins. Fix: the hook
+first runs `az account show --subscription` and prints az's own error, and a failed `az provider show` now prints its
+error. Signed out it now says `Azure CLI said: ERROR: Please run 'az login' to setup account.`; signed in it passes.
+
+**Same PC: the console.** During `azd up` the `docker build` output overprinted the resource group prompt (arrow-key
+selection) and the terminal hung. Learn (azd up workflow) lists packaging before provisioning. Fix: `workflows.up` in
+`azure.yaml` runs `provision`, then `package --all`, then `deploy --all` (Learn: azd-schema, workflows), so every
+prompt is answered before Docker prints anything. azd 1.40.0 parses it (`azd show`). Because the build now starts
+about an hour in, the preprovision hook checks `docker info` first.
+
+**The working PC: Dev Containers, "Clone Repository in Container Volume".** The container never started:
+
+```
+docker: Error response from daemon: accessing specified distro mount service: stat /run/guest-services/distro-services/ubuntu-22-04.sock: no such file or directory.
+```
+
+then `No such container: <id>`. The Dev Containers extension (0.491.0) bind-mounts the WSLg Wayland socket from
+`\\wsl.localhost\Ubuntu-22.04\...` (`dev.containers.mountWaylandSocket`, default true), and Docker Desktop 4.102
+had no WSL integration for that distro. Not the template: set the setting to false, or enable the integration.
+
+**Codespaces, later the same run: db layer postprovision failed.** Subscription "Azure Sponsorship", env `aegopcx`.
+
+```
+[2] attached hdb-aegeanops-aegopcx-pg17 via PATCH in 1s
+  syncStatus after attach: InSync after 1s
+[3] no restart needed (syncStatus=InSync)
+[4] postmaster start = 2026-12-30 22:09:22.017433+00:00
+[4] shared_preload_libraries = pg_durable,azure,orion_storage,pg_availability,pg_qs,pgms_stats,pgms_wait_sampling,pgaadauth,horizondb_ext
+[4] azure.extensions = azure_ai,pg_diskann,pg_durable,vector
+[4] cron.database_name = ERROR unrecognized configuration parameter "cron.database_name"
+== 22:13:51 t+7s migrations
+psycopg.errors.FeatureNotSupported: extension "pg_textsearch" is not allow-listed for "azure_pg_admin" users in Azure Database for PostgreSQL
+```
+
+Read afterwards (ARM GET, read-only): the pool has the custom group attached, `applyMethod: PendingReboot`,
+`syncStatus: InSync`, state Ready. The group itself is correct (`shared_preload_libraries`, `azure.extensions`,
+`pg_durable.database`, `cron.database_name` all `UserOverride` with our values). So the first GET after the PATCH
+answered `InSync` within 1 s while the server still ran the default group (postmaster start 4 min before the hook).
+In every earlier run the service restarted the pool itself after the attach (134 s on 2026-12-28) and the first poll
+didn't see a final state. The docs don't say how soon `syncStatus` reflects a new attach.
+
+**Fix:** `db_postprovision.py` no longer trusts `syncStatus` alone. After an attach it waits up to 10 min for the live
+values (`SHOW`) to contain the preload and allow lists, restarts the pool if they don't (retrying while the cluster is
+busy), checks again, and exits 1 if the values still aren't there, before any migration runs.
+
+Afterwards (read-only, 22:29 UTC): the activity log showed the Codespaces teardown under way (container app and
+Container Apps environment deleted at 22:24). The core deployment's parameters (`az deployment group show`) contain
+the `apiClientId` the core preprovision hook created on that first run: **the core layer reads its parameters after
+its own preprovision hook.** Yet in phase B the db inputs set in the db layer's own preprovision hook were too late.
+Why the two layers differ isn't documented; the template relies only on what was measured.
+
+## 2026-12-31: a random suffix in resource names (ADR 0011, item 2)
+
+**Why:** "aegeanops" is easy to collide with and to guess. A new azd environment now gets `AEGEANOPS_SUFFIX` (3
+characters, a letter then two letters or digits), set once by the core preprovision hook with `azd env set`, and the
+names use `aegean<xyz>`. Environments that already have `AEGEANOPS_CLUSTER_NAME` keep the old names, so reruns and
+teardowns of existing environments find their resources.
+
+**Offline test** (stub `azd` on PATH, nothing in Azure):
+
+| Case | Stem | Cluster |
+|---|---|---|
+| new azd env `demo` | `aegeanmmv` (`azd env set AEGEANOPS_SUFFIX mmv` called) | `hdb-aegeanmmv-demo` |
+| existing env `aegopcx` (has a cluster name) | `aegeanops` (no azd call) | `hdb-aegeanops-aegopcx` |
+| rerun with the stored suffix `q7z` | `aegeanq7z` | `hdb-aegeanq7z-demo` |
+| m4, no azd | `aegeanops` | `hdb-aegeanops-m4` |
+
+2,000 draws gave 1,939 distinct suffixes (of 26 × 36 × 36 = 33,696). `az bicep build` passes for the core layer.
+Not yet run: a full `azd up` with the suffix (TODO).

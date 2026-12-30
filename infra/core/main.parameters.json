@@ -5,6 +5,9 @@
     "envName": {
       "value": "${AZURE_ENV_NAME}"
     },
+    "nameSuffix": {
+      "value": "${AEGEANOPS_SUFFIX=}"
+    },
     "deployerObjectId": {
       "value": "${AZURE_PRINCIPAL_ID}"
     },

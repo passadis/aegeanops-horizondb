@@ -5,7 +5,7 @@
 # Idempotent. `scripts/entra-app.sh delete` removes it; `scripts/entra-app.sh spa` only sets the UI's redirect URI. Writes AEGEANOPS_API_CLIENT_ID and AEGEANOPS_TENANT_ID to
 # .azure/<env>/entra.env (gitignored; IDs, not secrets) and, under azd, to the azd environment for the core Bicep.
 source "$(dirname "$0")/_common.sh"
-NAME=aegeanops-api-$ENV_NAME
+NAME=$STEM-api-$ENV_NAME
 AZCLI=04b07795-8ddb-461a-bbee-02f9e1bf7b46   # Microsoft Azure CLI, first-party public client
 APP=$(az ad app list --display-name "$NAME" --query "[0].appId" -o tsv)
 # The web UI signs in with auth code + PKCE as a single-page app: a redirect URI on the 'spa' platform, still no

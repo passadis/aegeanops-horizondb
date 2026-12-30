@@ -16,10 +16,14 @@ else PYI=python; fi
 azenv() { "$PYI" -I "$REPO/scripts/azenv.py" "$@"; }
 ENV_NAME=$(azenv env-name)
 SUB=$(azenv subscription); export AZ_SUBSCRIPTION=$SUB   # always explicit: the az default drifted on 2026-12-28
-RG=${AZURE_RESOURCE_GROUP:-${RG:-rg-aegeanops-$ENV_NAME-swc}}
+# Name stem: "aegean" plus the environment's 3-character suffix (AEGEANOPS_SUFFIX, set once by the core preprovision
+# hook for a new azd environment), else "aegeanops" (environments made before the suffix existed, and m4).
+TOK=$(azenv get AEGEANOPS_SUFFIX "")
+STEM=aegeanops; [ -n "$TOK" ] && STEM=aegean$TOK
+RG=${AZURE_RESOURCE_GROUP:-${RG:-rg-$STEM-$ENV_NAME-swc}}
 LOCATION=${AZURE_LOCATION:-swedencentral}
 EXPIRES=${EXPIRES:-$(date -u -d '+30 days' +%F 2>/dev/null || date -u -v+30d +%F)}
-CLUSTER=${CLUSTER:-hdb-aegeanops-$ENV_NAME}
+CLUSTER=${CLUSTER:-hdb-$STEM-$ENV_NAME}
 STATE=${STATE:-$(azenv state-dir)}         # gitignored: deployment outputs (no secrets) for the other scripts
 mkdir -p "$STATE"
 me() {  # me oid | me upn

@@ -24,15 +24,19 @@ param apiImage string = 'mcr.microsoft.com/k8se/quickstart:latest'
 param apiClientId string = ''
 @description('HorizonDB writer FQDN (scripts/db-up.sh sets it after each recreate).')
 param pgHost string = ''
+@description('3-character random suffix in the resource names (aegean<xyz>), chosen once per azd environment by the core preprovision hook. Empty: the original aegeanops names (m4 and environments made before the suffix). The API identity and app keep fixed names inside the group: the identity name is the database role the API signs in as.')
+@maxLength(3)
+param nameSuffix string = ''
 
 var tags = {
   project: 'aegeanops'
   purpose: 'demo'
   expires: expires
 }
-var suffix = substring(uniqueString(resourceGroup().id), 0, 6)
-var accountName = 'aif-aegeanops-${envName}-${suffix}'
-var projectName = 'proj-aegeanops-${envName}'
+var stem = empty(nameSuffix) ? 'aegeanops' : 'aegean${nameSuffix}'
+var suffix = substring(uniqueString(resourceGroup().id), 0, 6)   // globally unique names (Foundry subdomain, ACR)
+var accountName = 'aif-${stem}-${envName}-${suffix}'
+var projectName = 'proj-${stem}-${envName}'
 
 // --- identity for the API (mapped to api_writer in the database by the db hook) ---------------------------------
 resource apiIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = {
@@ -43,7 +47,7 @@ resource apiIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-3
 
 // --- network -------------------------------------------------------------------------------------------------------
 resource vnet 'Microsoft.Network/virtualNetworks@2024-05-01' = {
-  name: 'vnet-aegeanops-${envName}'
+  name: 'vnet-${stem}-${envName}'
   location: location
   tags: tags
   properties: {
@@ -92,7 +96,7 @@ resource hdbZoneLink 'Microsoft.Network/privateDnsZones/virtualNetworkLinks@2024
 
 // --- monitoring (Entra-only ingestion) ------------------------------------------------------------------------------
 resource logs 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
-  name: 'log-aegeanops-${envName}'
+  name: 'log-${stem}-${envName}'
   location: location
   tags: tags
   properties: {
@@ -103,7 +107,7 @@ resource logs 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
 }
 
 resource appInsights 'Microsoft.Insights/components@2020-02-02' = {
-  name: 'appi-aegeanops-${envName}'
+  name: 'appi-${stem}-${envName}'
   location: location
   tags: tags
   kind: 'web'
@@ -225,7 +229,7 @@ resource deployerSpeech 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
 
 // --- container registry (no admin user) and Container Apps --------------------------------------------------------
 resource acr 'Microsoft.ContainerRegistry/registries@2023-07-01' = {
-  name: 'craegeanops${replace(toLower(envName), '-', '')}${suffix}'
+  name: 'cr${stem}${replace(toLower(envName), '-', '')}${suffix}'
   location: location
   tags: tags
   sku: { name: 'Basic' }
@@ -253,7 +257,7 @@ resource deployerPush 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
 }
 
 resource cae 'Microsoft.App/managedEnvironments@2024-03-01' = {
-  name: 'cae-aegeanops-${envName}'
+  name: 'cae-${stem}-${envName}'
   location: location
   tags: tags
   properties: {

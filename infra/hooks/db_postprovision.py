@@ -4,9 +4,10 @@ Steps Bicep can't express in HorizonDB 2026-10-01-preview:
   1. Log in with an Entra token (no password anywhere). The app database is `postgres`:
      AI Model Management registers its managed models only there (BLOG_NOTES 2026-12-28).
   2. Attach the custom parameter group to the pool (not accepted at pool creation).
-  3. Restart the pool so static parameters (shared_preload_libraries, pg_durable.database,
-     cron.database_name) apply; wait for parameterGroup.syncStatus == InSync.
-  4. Verify with SHOW.
+  3. Make sure the server runs with it: static parameters (shared_preload_libraries, pg_durable.database,
+     cron.database_name) need a restart. Attaching a new group usually restarts the pool by itself; the hook waits
+     for that, checks the live values with SHOW (syncStatus alone has read InSync too early), and restarts if needed.
+  4. Verify with SHOW; exit 1 if the preload or allow list is missing.
 
 Every step prints elapsed seconds so results can go into docs/BLOG_NOTES.md.
 Run:  python infra/hooks/db_postprovision.py --rg rg-aegeanops-m4-swc --cluster hdb-aegeanops-m4 --pool hdb-aegeanops-m4-pool --user <UPN>
@@ -127,41 +128,87 @@ def main() -> int:
             arm("PUT", pool_url, full)
             how = "PUT"
         print(f"[2] attached {pg_id.rsplit('/', 1)[-1]} via {how} in {time.monotonic() - t0:.0f}s")
+        attached_now = True
     else:
         print("[2] custom parameter group already attached")
+        attached_now = False
 
     def sync():
         pg = (arm("GET", pool_url)["properties"].get("parameterGroup") or {})
         s = pg.get("syncStatus", "?")
         return s in ("PendingReboot", "InSync", "FailedToApply"), s
 
-    status = wait(sync, "syncStatus after attach")
+    def applied():
+        v = live(host, a.user)
+        return v is not None and is_applied(v), ("applied" if v and is_applied(v) else "not yet")
 
-    # 3. Restart if needed
-    if status == "PendingReboot":
-        t0 = time.monotonic()
-        restart_url = f"{base}/clusters/{a.cluster}/pools/{a.pool}/restart?api-version={API}"
-        arm("POST", restart_url)
-        status = wait(lambda: (lambda s: (s in ("InSync", "FailedToApply"), s))(sync()[1]), "syncStatus after restart")
-        print(f"[3] restart + apply took {time.monotonic() - t0:.0f}s")
+    # 3. Judge by what the server runs (SHOW), not by syncStatus alone: on 2026-12-30 (Codespaces) the first GET after
+    # the attach said InSync after 1 s while the server still ran the default group, so the restart was skipped and
+    # migration 0001 failed with `extension "pg_textsearch" is not allow-listed`. Attaching a different group usually
+    # restarts the pool by itself (134 s on 2026-12-28), so wait for that first, then restart if it didn't happen.
+    status = wait(sync, "syncStatus after attach")
+    if not applied()[0]:
+        if attached_now and status != "PendingReboot":
+            try:
+                wait(applied, "server values after the service's own restart", timeout=600, every=20)
+            except TimeoutError as e:
+                print(f"    {e}")
+        if not applied()[0]:
+            t0 = time.monotonic()
+            restart_url = f"{base}/clusters/{a.cluster}/pools/{a.pool}/restart?api-version={API}"
+            for attempt in range(1, 7):   # the service may still be busy with its own update (ClusterNotReady)
+                try:
+                    arm("POST", restart_url)
+                    break
+                except RuntimeError as e:
+                    if attempt == 6:
+                        raise
+                    print(f"    restart refused (attempt {attempt}): {str(e)[:200]}")
+                    time.sleep(60)
+            wait(lambda: (lambda s: (s in ("InSync", "FailedToApply"), s))(sync()[1]), "syncStatus after restart")
+            try:
+                wait(applied, "server values after restart", timeout=900, every=20)
+            except TimeoutError:
+                pass
+            print(f"[3] restart + apply took {time.monotonic() - t0:.0f}s")
     else:
-        print(f"[3] no restart needed (syncStatus={status})")
-    if status != "InSync":
-        print("    parameter group did not apply")
-        return 1
+        print(f"[3] no restart needed (syncStatus={status}, server values applied)")
 
     # 4. Verify
-    conn, _ = connect(host, a.user, APP_DB)
-    with conn:
-        print(f"[4] postmaster start = {conn.execute('select pg_postmaster_start_time()').fetchone()[0]}")
-        for name in ("shared_preload_libraries", "azure.extensions", "pg_durable.database", "cron.database_name"):
-            try:
-                val = conn.execute(f"SHOW {name}").fetchone()[0]
-            except psycopg.Error as e:
-                val = f"ERROR {str(e).strip()}"
-            print(f"[4] {name} = {val}")
+    v = live(host, a.user)
+    for name, val in (v or {}).items():
+        print(f"[4] {name} = {val}")
+    if not (v and is_applied(v)):
+        print("    parameter group did not apply: the server is not running with the custom preload and allow lists")
+        return 1
     print(f"host={host}")
     return 0
+
+
+PRELOAD = {"pg_durable", "age", "pg_textsearch", "pg_cron"}   # infra/db/main.bicep, the parameter group
+ALLOW = {"vector", "pg_diskann", "azure_ai", "pg_durable", "age", "pg_textsearch", "pg_cron"}
+
+
+def live(host: str, user: str) -> dict[str, str] | None:
+    """The values the server runs with, or None while it can't be reached (for example during a restart)."""
+    try:
+        conn, _ = connect(host, user, APP_DB)
+    except (RuntimeError, psycopg.Error):
+        return None
+    vals = {}
+    with conn:
+        vals["postmaster start"] = str(conn.execute("select pg_postmaster_start_time()").fetchone()[0])
+        for name in ("shared_preload_libraries", "azure.extensions", "pg_durable.database", "cron.database_name"):
+            try:
+                vals[name] = conn.execute(f"SHOW {name}").fetchone()[0]
+            except psycopg.Error as e:
+                vals[name] = f"ERROR {str(e).strip()}"
+    return vals
+
+
+def is_applied(v: dict[str, str]) -> bool:
+    items = lambda s: {x.strip() for x in s.split(",")}
+    return PRELOAD <= items(v["shared_preload_libraries"]) and ALLOW <= items(v["azure.extensions"])
 
 
 if __name__ == "__main__":

@@ -10,7 +10,7 @@ IMG=$(az containerapp show --subscription "$SUB" -g "$RG" -n ca-aegeanops-api --
 [ -f "$STATE/db.env" ] && source "$STATE/db.env"
 [ -f "$STATE/entra.env" ] && source "$STATE/entra.env"
 EXTRA=(); [ -n "$IMG" ] && EXTRA+=(apiImage="$IMG")
-EXTRA+=(pgHost="${AEGEANOPS_PGHOST:-}" apiClientId="${AEGEANOPS_API_CLIENT_ID:-}")
+EXTRA+=(pgHost="${AEGEANOPS_PGHOST:-}" apiClientId="${AEGEANOPS_API_CLIENT_ID:-}" nameSuffix="$TOK")
 NAME=core-$(date +%Y%m%d-%H%M%S); START=$(date +%s)
 echo "deployment $NAME start $(date -u +%FT%TZ)"
 set +e

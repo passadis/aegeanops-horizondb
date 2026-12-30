@@ -41,13 +41,17 @@ azd init -t passadis/aegeanops-horizondb     # or open the repo in Codespaces / 
 cd aegeanops-horizondb                       # skip if azd init ran in the current folder
 python -m venv .venv                         # skip these two in Codespaces / the dev container;
 .venv/bin/pip install -r requirements-dev.txt  # PowerShell: .venv\Scripts\pip ... The hooks find .venv by themselves
-az login                                     # the hooks use the Azure CLI
+az login                                     # the hooks use the Azure CLI: a separate sign-in, needed as well
 azd auth login
 azd env new aegeanops                        # the environment name becomes part of every resource name (max 16)
 azd env set AZURE_LOCATION swedencentral
-azd env set AZURE_RESOURCE_GROUP rg-aegeanops-swc   # optional; without it azd names the group rg-<env name>
+azd env set AZURE_RESOURCE_GROUP rg-aegean<xyz>-swc   # optional, any 3 characters of your own; else azd asks, or names it rg-<env name>
 azd up
 ```
+
+Resource names get a random 3-character suffix, chosen by the first hook and kept in the azd environment:
+`hdb-aegean<xyz>-<env>`, `vnet-aegean<xyz>-<env>`, the Entra app `aegean<xyz>-api-<env>`, and so on. The first hook
+prints it. The resource group is the exception: azd chooses it before any hook runs, so set it yourself as above.
 
 **Before you run it, you need:**
 

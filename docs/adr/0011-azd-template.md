@@ -29,6 +29,17 @@ layer hooks pointed at paths that Learn says are resolved relative to the layer 
      2026-12-29).
    - The ACR name drops hyphens; `envName` is limited to 16 characters.
    - The `expires` tag defaults to 30 days from the deployment.
+   - **Random suffix (2026-12-31):** "aegeanops" names are easy to collide with and to guess. A new azd environment
+     gets a 3-character suffix (`AEGEANOPS_SUFFIX`, first character a letter), chosen once by the core preprovision
+     hook and stored with `azd env set`. The names become `aegean<xyz>`: `hdb-aegean<xyz>-<env>`, `vnet-…`, `log-…`,
+     `appi-…`, `cae-…`, the Foundry account and project, the ACR, and the Entra app `aegean<xyz>-api-<env>`.
+     Environments that already recorded a cluster name, and m4, have no suffix and keep their names.
+   - **Not suffixed:** the resource group (azd chooses it before any hook runs; the README suggests a name), and
+     `id-aegeanops-api` and `ca-aegeanops-api` inside it (the identity's name is the database role the API signs in
+     as, and both names are fixed in the scripts).
+   - Measured 2026-12-30 (Codespaces, first run): the core layer read its parameters **after** its preprovision hook,
+     since its deployment received the app registration that hook creates. So the suffix reaches the core Bicep on
+     the first run. (The db layer's own preprovision hook was too late for its inputs, item 3.)
 3. **azd hooks are small wrappers in `infra/hooks/`.** They call the same scripts as the path without azd.
    - **Core pre-provision (the first hook of `azd up`):** checks the region and the HorizonDB resource provider, tags
      the resource group, creates the Entra app registration (its IDs go to the azd environment for the Bicep), and sets
@@ -67,6 +78,10 @@ layer hooks pointed at paths that Learn says are resolved relative to the layer 
    - **Resource group:** with `--no-prompt`, azd picks `rg-<env>` before any hook runs (phase B got `rg-tpl`, not
      `rg-aegeanops-tpl-swc`). Setting `AZURE_RESOURCE_GROUP` before `azd up` chooses the name: verified in the
      second subscription. azd creates that group, tagged `azd-env-name`, before the first hook runs.
+   - **`azd up` order (2026-12-31):** `workflows.up` runs `provision`, `package --all`, `deploy --all`. The default
+     builds the image first, and on a second Windows PC the `docker build` output overprinted azd's resource group
+     prompt and the terminal hung. The core preprovision hook now checks the Azure CLI sign-in (separate from
+     `azd auth login`) and `docker info` before anything else.
 8. **Packaging files:** a dev container (Python 3.12, azd, az with Bicep, Docker-in-Docker), a CI workflow (unit tests,
    Bicep build, shell syntax; no Azure), `requirements-dev.txt`, a README, an MIT LICENSE, and images in
    `images/`. The draft gallery entry is in [docs/awesome-azd/](../awesome-azd/).
