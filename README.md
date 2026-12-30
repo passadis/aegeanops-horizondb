@@ -32,6 +32,9 @@ database, not in a prompt.
 
 ## 🚀 Quick deploy
 
+On Windows, run these in **Git Bash** (or WSL), not PowerShell: the hooks run with `sh`, which is on PATH in Git Bash.
+Docker must be running, because azd builds the API image locally.
+
 ```bash
 azd init -t passadis/aegeanops-horizondb     # or open the repo in Codespaces / the dev container
 cd aegeanops-horizondb                       # skip if azd init ran in the current folder
@@ -60,7 +63,7 @@ azd up
   - the [Azure Developer CLI](https://aka.ms/azd-install) with `infra.layers` support (beta; tested with 1.40);
   - the [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli);
   - Python 3.12+;
-  - Docker;
+  - Docker, running (azd builds the API image locally);
   - a POSIX shell (Linux, macOS, WSL, or Git Bash on Windows).
 
 **Region:** Sweden Central only. HorizonDB, MAI-Transcribe and MAI-Voice, hosted agents and the managed models are all
