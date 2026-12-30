@@ -32,14 +32,15 @@ database, not in a prompt.
 
 ## 🚀 Quick deploy
 
-On Windows, run these in **Git Bash** (or WSL), not PowerShell: the hooks run with `sh`, which is on PATH in Git Bash.
-Docker must be running, because azd builds the API image locally.
+Works from PowerShell 7, Git Bash, WSL, Linux and macOS. On Windows, the hooks run through Git Bash, which
+`infra/hooks/run-hook.ps1` finds by itself, so Git for Windows must be installed. Docker must be running, because azd
+builds the API image locally.
 
 ```bash
 azd init -t passadis/aegeanops-horizondb     # or open the repo in Codespaces / the dev container
 cd aegeanops-horizondb                       # skip if azd init ran in the current folder
 python -m venv .venv                         # skip these two in Codespaces / the dev container;
-.venv/bin/pip install -r requirements-dev.txt  # Windows: .venv\Scripts\pip. The hooks find .venv by themselves
+.venv/bin/pip install -r requirements-dev.txt  # PowerShell: .venv\Scripts\pip ... The hooks find .venv by themselves
 az login                                     # the hooks use the Azure CLI
 azd auth login
 azd env new aegeanops                        # the environment name becomes part of every resource name (max 16)
@@ -64,7 +65,9 @@ azd up
   - the [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli);
   - Python 3.12+;
   - Docker, running (azd builds the API image locally);
-  - a POSIX shell (Linux, macOS, WSL, or Git Bash on Windows).
+  - on Windows: [PowerShell 7](https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-windows)
+    and [Git for Windows](https://git-scm.com/download/win), for Git Bash, which runs the hooks. Set `GIT_BASH` to
+    `bash.exe` if it isn't in the usual place.
 
 **Region:** Sweden Central only. HorizonDB, MAI-Transcribe and MAI-Voice, hosted agents and the managed models are all
 listed there, and the template is tested there.

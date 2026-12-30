@@ -54,8 +54,11 @@ layer hooks pointed at paths that Learn says are resolved relative to the layer 
 5. **Working files are not published:** `CLAUDE.md`, `BRIEF.md`, `docs/PLAN-*.md` and `spikes/` are gitignored and
    untracked; they stay on the build machine. The evidence stays public: ADRs, CHALLENGE, BLOG_NOTES, `docs/spikes.md`
    and `bench/results/`. They mention spike folders by path, as a historical record.
-6. **Supported shells:** POSIX (`shell: sh`): Linux, macOS, WSL, Git Bash, the dev container, or Codespaces. No
-   PowerShell port of the scripts.
+6. **Supported shells:** every hook has a `posix:` variant (`shell: sh`: Linux, macOS, WSL, the dev container,
+   Codespaces) and a `windows:` variant (`shell: pwsh`, PowerShell 7). The Windows variant runs
+   [infra/hooks/run-hook.ps1](../../infra/hooks/run-hook.ps1). The launcher finds Git Bash, or `GIT_BASH`, and
+   runs the same bash script, because from PowerShell `sh` isn't on PATH and a bare `bash` is WSL's. One
+   implementation, no PowerShell port of the scripts; the pattern follows `passadis/aca-sandboxes-demo`.
 7. **Hooks run with `interactive: false`.** Measured in phase B: this does **not** put the hooks' output into a
    redirected azd log (azd 1.40.0). Verify a hook from the state it leaves (azd env, `.azure/<env>/`, Azure), or run it
    with `azd hooks run <name>`.

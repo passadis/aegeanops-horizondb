@@ -1045,3 +1045,30 @@ least 30 min, mostly the purge.
   network injection. Both were already registered here. The preflight now checks them too.
 - The Foundry account's creation time varied by a factor of 4.4 between two subscriptions in the same region on the
   same day. Learn gives no expected duration.
+
+## 2026-12-30: azd hooks from PowerShell on Windows (ADR 0011)
+
+**Problem:** every hook was `shell: sh`. In PowerShell 7.7.1 on Windows 11, `Get-Command sh` finds nothing, and
+`Get-Command bash` returns `C:\windows\system32\bash.exe` (WSL's launcher). So `azd up` from PowerShell couldn't run
+the hooks. Every earlier test ran from Git Bash.
+
+**Change:** each hook got `posix:` (unchanged) and `windows:` variants. The Windows variant runs
+`shell: pwsh`, `run: <path>/run-hook.ps1 <script>; exit $LASTEXITCODE`. The launcher finds Git Bash (`GIT_BASH`, then
+next to `git.exe`, then the default install paths) and runs the same `.sh`. Learn: azd-extensibility (hook
+configuration: `windows`, `posix`; "PowerShell 7 is required for `pwsh`").
+
+**Tests from PowerShell 7.7.1**, azd 1.40.0, in a copy of the publish set, env `pwt`, AzureDev. Nothing billable was
+created.
+
+| Hook (scope, working directory) | Result |
+|---|---|
+| core `preprovision` (layer, `infra/core`), `AZURE_LOCATION=westeurope` | the script's region message, then `'preprovision' hook failed with exit code: '1'`: the failure reached azd |
+| core `preprovision`, Sweden Central | `SUCCESS` in 26 s: resource group ready, app registration `aegeanops-api-pwt` created, db-layer inputs written with `azd env set` from inside bash |
+| api `predeploy` (service, `app/api`) | ran the script; it failed as expected on `(ResourceNotFound) The Resource 'Microsoft.App/containerApps/ca-aegeanops-api' ... was not found` (no app deployed) |
+| `predown`, `postdown` (project root) | `SUCCESS`; predown found no endpoints, cluster or Foundry account; postdown deleted the app registration (0 left) |
+
+**Observation:** `azd hooks run` shows the hooks' output on the console. A redirected `azd up` log doesn't (phase B).
+
+**Not run from PowerShell:** a full `azd up` / `azd down`, and the db layer's `postprovision` and `postdeploy`
+end to end, because they need a deployed environment. They use the same launcher and the same scripts that passed
+under Git Bash.
