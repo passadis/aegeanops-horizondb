@@ -1166,3 +1166,25 @@ teardowns of existing environments find their resources.
 
 2,000 draws gave 1,939 distinct suffixes (of 26 × 36 × 36 = 33,696). `az bicep build` passes for the core layer.
 Not yet run: a full `azd up` with the suffix (TODO).
+
+## 2026-12-31: a pip-installed Azure CLI under Git Bash (second PC, PowerShell 7)
+
+`azd up` (custom `up` workflow, subscription Visual Studio Enterprise) stopped in the core preprovision hook. The new
+sign-in check printed az's own error:
+
+```
+The Azure CLI can't use subscription <id>. The hooks need their own sign-in (azd auth login isn't enough):
+Azure CLI said: C:\Python313\python.exe: can't open file 'C:\\c\\Python313\\Scripts\\az': [Errno 2] No such file or directory
+```
+
+So the earlier "providers not registered" on that PC wasn't about sign-in either: `az` never ran. That PC's Azure CLI
+is pip-installed: `C:\Python313\Scripts\az` is a Python script whose first line names `C:\Python313\python.exe`.
+Git Bash starts that interpreter with the script's POSIX path (`/c/Python313/Scripts/az`), and `MSYS_NO_PATHCONV=1`
+(set by `_common.sh` so ARM IDs like `/subscriptions/...` aren't rewritten) stops the conversion, so Python looks for
+`C:\c\Python313\...`. The MSI install's `wbin/az` is a bash script and is not affected.
+
+Reproduced here with a stand-in `az` script (`#!<venv python>`) first on PATH: the same error with
+`MSYS_NO_PATHCONV=1`, none without it. **Fix:** on Git Bash, when `az` is a script with a Python `#!` line,
+`_common.sh` defines `az` as `<that python> -m azure.cli`. Tested: the stand-in received
+`--subscription /subscriptions/x` unchanged; with the MSI install `az` is unchanged. The Python tools start `az` with
+`shell=True` on Windows (`cmd.exe` finds `az.bat`/`az.cmd`), so they weren't affected.

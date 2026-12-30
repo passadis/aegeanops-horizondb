@@ -5,6 +5,21 @@
 # ({"oid":..., "upn":...}, kept outside the repo) when set.
 set -euo pipefail
 export MSYS_NO_PATHCONV=1
+# Git Bash starts a script's #! interpreter with the script's POSIX path, which MSYS_NO_PATHCONV=1 leaves unconverted.
+# A pip-installed Azure CLI (Scripts\az, first line "#!C:\Python313\python.exe") then fails with "can't open file
+# 'C:\\c\\Python313\\Scripts\\az'" (2026-12-31, second PC). Run it as <that python> -m azure.cli instead.
+# The MSI's az (Microsoft SDKs\Azure\CLI2\wbin\az) is a bash script and needs nothing.
+case "$(uname -s)" in MINGW*|MSYS*)
+  if AZBIN=$(command -v az 2>/dev/null); then
+    AZHEAD=$(head -n 1 "$AZBIN" 2>/dev/null) || AZHEAD=""
+    AZHEAD=${AZHEAD%$'\r'}
+    case "$AZHEAD" in
+      '#!'*[Pp]ython*)
+        AZPY=${AZHEAD#\#!}; AZPY=${AZPY#\"}; AZPY=${AZPY%%\"*}; AZPY=$(cygpath -u "$AZPY")
+        az() { "$AZPY" -m azure.cli "$@"; } ;;
+    esac
+  fi ;;
+esac
 REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && (pwd -W 2>/dev/null || pwd))   # C:/... on Git Bash: az is a Windows program
 # Python with requirements-dev.txt installed: $PY, else the repo's .venv, else python on PATH (the dev container).
 if [ -n "${PY:-}" ]; then PYI=$PY
